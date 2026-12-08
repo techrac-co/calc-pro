@@ -1,0 +1,6 @@
+{
+  "name": "CalcPro",
+  "description": "Precision scientific calculator with live currency conversion, data storage & transfer tools, and multi-category measuring unit conversion.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
