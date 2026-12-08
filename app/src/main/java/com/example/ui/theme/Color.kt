@@ -2,67 +2,64 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Precision Instrument Palette — Deep Obsidian & Crisp Alabaster with Electric Teal & Warm Amber
-val ObsidianBg = Color(0xFF0B111A)
-val ObsidianSurface = Color(0xFF111926)
-val ObsidianSurfaceHigh = Color(0xFF1A2434)
-val ObsidianSurfaceHighest = Color(0xFF233044)
-val ObsidianKeyDigit = Color(0xFF182231)
-val ObsidianKeyOp = Color(0xFF14353E)
-val ObsidianKeyFunc = Color(0xFF151E2B)
+// iOS 27 Liquid Glass Palette — Airy Frosted Light & Luminous Midnight Dark
 
-val AlabasterBg = Color(0xFFF3F6FA)
-val AlabasterSurface = Color(0xFFFFFFFF)
-val AlabasterSurfaceHigh = Color(0xFFE9EFF6)
-val AlabasterSurfaceHighest = Color(0xFFDCE5F0)
-val AlabasterKeyDigit = Color(0xFFFFFFFF)
-val AlabasterKeyOp = Color(0xFFD6F3EE)
-val AlabasterKeyFunc = Color(0xFFE6ECF4)
+// Light Glass Canvas
+val IosLightBgTop = Color(0xFFF2F5FC)
+val IosLightBgBottom = Color(0xFFEAF0FA)
+val IosLightSurface = Color(0xE6FFFFFF) // 90% frosted white
+val IosLightSurfaceSolid = Color(0xFFFFFFFF)
+val IosLightSurfaceVariant = Color(0xB8EEF2F9)
+val IosLightSurfaceHigh = Color(0xFFE3E9F4)
 
-val TealPrimaryDark = Color(0xFF2DD4BF)
-val OnTealPrimaryDark = Color(0xFF042F2E)
-val TealContainerDark = Color(0xFF0F4C4C)
-val OnTealContainerDark = Color(0xFF99F6E4)
+val IosLightKeyDigit = Color(0xF5FFFFFF)
+val IosLightKeyUtility = Color(0xFFD9DFEB) // AC, ±, %
+val IosLightKeySci = Color(0xFFE9EEF7)
 
-val TealPrimaryLight = Color(0xFF0D9488)
-val OnTealPrimaryLight = Color(0xFFFFFFFF)
-val TealContainerLight = Color(0xFFCCFBF1)
-val OnTealContainerLight = Color(0xFF042F2E)
+// Dark Glass Canvas
+val IosDarkBgTop = Color(0xFF0A0D14)
+val IosDarkBgBottom = Color(0xFF111622)
+val IosDarkSurface = Color(0xCC1C212E) // 80% smoked glass
+val IosDarkSurfaceSolid = Color(0xFF1C212E)
+val IosDarkSurfaceVariant = Color(0xB3262C3C)
+val IosDarkSurfaceHigh = Color(0xFF2F3648)
 
-val CobaltSecondaryDark = Color(0xFF38BDF8)
-val OnCobaltSecondaryDark = Color(0xFF082F49)
-val CobaltContainerDark = Color(0xFF0C4A6E)
-val OnCobaltContainerDark = Color(0xFFBAE6FD)
+val IosDarkKeyDigit = Color(0xFF2C2C2E) // iOS dark charcoal digit key
+val IosDarkKeyUtility = Color(0xFF636366) // iOS silver-gray top utility key
+val IosDarkKeySci = Color(0xFF1F2430)
 
-val CobaltSecondaryLight = Color(0xFF0284C7)
-val OnCobaltSecondaryLight = Color(0xFFFFFFFF)
-val CobaltContainerLight = Color(0xFFE0F2FE)
-val OnCobaltContainerLight = Color(0xFF0C4A6E)
+// Iconic iOS System Accents
+val IosBlueLight = Color(0xFF007AFF)
+val IosBlueDark = Color(0xFF0A84FF)
+val IosBlueContainerLight = Color(0xFFE2F0FF)
+val IosBlueContainerDark = Color(0xFF10345C)
 
-val AmberTertiaryDark = Color(0xFFFBBF24)
-val OnAmberTertiaryDark = Color(0xFF451A03)
-val AmberContainerDark = Color(0xFF5C3409)
-val OnAmberContainerDark = Color(0xFFFDE68A)
+val IosOrangeLight = Color(0xFFFF9500)
+val IosOrangeDark = Color(0xFFFF9F0A)
+val IosOrangeContainerLight = Color(0xFFFFF0D9)
+val IosOrangeContainerDark = Color(0xFF4D2F00)
 
-val AmberTertiaryLight = Color(0xFFD97706)
-val OnAmberTertiaryLight = Color(0xFFFFFFFF)
-val AmberContainerLight = Color(0xFFFEF3C7)
-val OnAmberContainerLight = Color(0xFF451A03)
+val IosMintLight = Color(0xFF28B463)
+val IosMintDark = Color(0xFF30D158)
+val IosMintContainerLight = Color(0xFFDCFCE7)
+val IosMintContainerDark = Color(0xFF0E3F1E)
 
-val TextPrimaryDark = Color(0xFFF1F5F9)
-val TextSecondaryDark = Color(0xFF94A3B8)
-val OutlineDark = Color(0xFF293548)
+val IosIndigoLight = Color(0xFF5856D6)
+val IosIndigoDark = Color(0xFF5E5CE6)
 
-val TextPrimaryLight = Color(0xFF0F172A)
-val TextSecondaryLight = Color(0xFF475569)
-val OutlineLight = Color(0xFFCBD5E1)
+// Text & Borders
+val IosTextPrimaryLight = Color(0xFF111827)
+val IosTextSecondaryLight = Color(0xFF5B6475)
+val IosBorderLight = Color(0xFFFFFFFF)
+val IosOutlineLight = Color(0xFFD3DCEB)
 
-val ErrorDark = Color(0xFFF87171)
-val OnErrorDark = Color(0xFF450A0A)
-val ErrorContainerDark = Color(0xFF7F1D1D)
-val OnErrorContainerDark = Color(0xFFFEE2E2)
+val IosTextPrimaryDark = Color(0xFFF8FAFC)
+val IosTextSecondaryDark = Color(0xFFA1AAB8)
+val IosBorderDark = Color(0x33FFFFFF)
+val IosOutlineDark = Color(0xFF343C4F)
 
-val ErrorLight = Color(0xFFDC2626)
-val OnErrorLight = Color(0xFFFFFFFF)
-val ErrorContainerLight = Color(0xFFFEE2E2)
-val OnErrorContainerLight = Color(0xFF7F1D1D)
+// Error
+val IosRedLight = Color(0xFFFF3B30)
+val IosRedDark = Color(0xFFFF453A)
+val IosRedContainerLight = Color(0xFFFEE2E2)
+val IosRedContainerDark = Color(0xFF5C1515)

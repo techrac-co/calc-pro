@@ -22,8 +22,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BookmarkAdd
+import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material3.Icon
@@ -41,16 +41,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.domain.units.DataUnit
+import com.example.domain.units.SpeedRateUnit
 import com.example.ui.components.ConverterNumericKeypad
 import com.example.ui.components.DataUnitPickerSheet
+import com.example.ui.components.GlassSegmentPill
+import com.example.ui.components.LiquidGlassCard
 import com.example.ui.components.SpeedUnitPickerSheet
-import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.ui.theme.OutfitFontFamily
 import com.example.ui.viewmodel.DataSubMode
 import com.example.ui.viewmodel.DataUiState
 import com.example.ui.viewmodel.TransferField
@@ -65,11 +69,11 @@ fun DataScreen(
   onSelectUnits: (DataUnit, DataUnit) -> Unit,
   onSwapUnits: () -> Unit,
   onSelectTransferField: (TransferField) -> Unit,
-  onSelectTransferUnits: (DataUnit, com.example.domain.units.SpeedRateUnit) -> Unit,
+  onSelectTransferUnits: (DataUnit, SpeedRateUnit) -> Unit,
   onSaveHistory: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  var pickingDataUnitFor by remember { mutableStateOf<String?>(null) } // "FROM", "TO", "TRANSFER_SIZE"
+  var pickingDataUnitFor by remember { mutableStateOf<String?>(null) }
   var pickingSpeedUnit by remember { mutableStateOf(false) }
   var swapTurns by remember { mutableFloatStateOf(0f) }
   val swapRotation by
@@ -79,8 +83,10 @@ fun DataScreen(
       label = "data_swap_rotation",
     )
 
-  BoxWithConstraints(modifier = modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 6.dp)) {
-    val compactHeight = maxHeight < 580.dp
+  BoxWithConstraints(
+    modifier = modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 4.dp)
+  ) {
+    val compactHeight = maxHeight < 560.dp
     val keyHeight = if (compactHeight) 46.dp else 52.dp
 
     Column(
@@ -91,7 +97,7 @@ fun DataScreen(
         modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(10.dp),
       ) {
-        // Sub-mode selector + Save button
+        // Friendly File Size / Download Time Pills + Bookmark
         Row(
           modifier = Modifier.fillMaxWidth(),
           horizontalArrangement = Arrangement.SpaceBetween,
@@ -99,42 +105,15 @@ fun DataScreen(
         ) {
           Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             DataSubMode.entries.forEach { mode ->
-              val selected = state.subMode == mode
-              Surface(
+              GlassSegmentPill(
+                label = mode.label,
+                selected = state.subMode == mode,
                 onClick = { onSubModeChange(mode) },
-                shape = RoundedCornerShape(12.dp),
-                color =
-                  if (selected) MaterialTheme.colorScheme.primaryContainer
-                  else MaterialTheme.colorScheme.surfaceVariant,
-                border =
-                  if (selected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
-                  else null,
-                modifier = Modifier.testTag("data_mode_${mode.name.lowercase()}"),
-              ) {
-                Row(
-                  modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                  verticalAlignment = Alignment.CenterVertically,
-                ) {
-                  Icon(
-                    imageVector =
-                      if (mode == DataSubMode.STORAGE) Icons.Outlined.Storage
-                      else Icons.Outlined.Speed,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                    tint =
-                      if (selected) MaterialTheme.colorScheme.onPrimaryContainer
-                      else MaterialTheme.colorScheme.onSurfaceVariant,
-                  )
-                  Spacer(modifier = Modifier.width(6.dp))
-                  Text(
-                    text = mode.label,
-                    style = MaterialTheme.typography.labelLarge,
-                    color =
-                      if (selected) MaterialTheme.colorScheme.onPrimaryContainer
-                      else MaterialTheme.colorScheme.onSurfaceVariant,
-                  )
-                }
-              }
+                icon =
+                  if (mode == DataSubMode.STORAGE) Icons.Outlined.Storage
+                  else Icons.Outlined.CloudDownload,
+                testTag = "data_mode_${mode.name.lowercase()}",
+              )
             }
           }
 
@@ -144,17 +123,17 @@ fun DataScreen(
           ) {
             Icon(
               imageVector = Icons.Outlined.BookmarkAdd,
-              contentDescription = "Save data calculation to history",
+              contentDescription = "Save calculation",
               tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
           }
         }
 
         if (state.subMode == DataSubMode.STORAGE) {
-          // Storage Unit Converter View
           Box(modifier = Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-              DataUnitCard(
+              DataUnitGlassCard(
+                headerLabel = "Convert from",
                 unit = state.fromUnit,
                 amountText = state.inputText,
                 isPrimaryInput = true,
@@ -162,7 +141,8 @@ fun DataScreen(
                 pickerTag = "data_from_picker",
                 valueTag = "data_input_value",
               )
-              DataUnitCard(
+              DataUnitGlassCard(
+                headerLabel = "Equals",
                 unit = state.toUnit,
                 amountText = state.convertedText,
                 isPrimaryInput = false,
@@ -179,8 +159,9 @@ fun DataScreen(
               },
               shape = CircleShape,
               color = MaterialTheme.colorScheme.primary,
-              contentColor = MaterialTheme.colorScheme.onPrimary,
-              shadowElevation = 4.dp,
+              contentColor = Color.White,
+              shadowElevation = 8.dp,
+              border = BorderStroke(2.dp, Color.White.copy(alpha = 0.7f)),
               modifier =
                 Modifier.align(Alignment.Center)
                   .size(44.dp)
@@ -198,9 +179,10 @@ fun DataScreen(
           }
 
           Text(
-            text = "All Equivalents (SI Decimal & IEC Binary)",
-            style = MaterialTheme.typography.labelLarge,
+            text = "Compare all sizes (tap any to select)",
+            style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 4.dp),
           )
 
           Row(
@@ -208,56 +190,47 @@ fun DataScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
           ) {
             state.equivalents.forEach { item ->
-              Surface(
+              LiquidGlassCard(
                 onClick = { onSelectUnits(state.fromUnit, item.unit) },
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.75f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                shape = RoundedCornerShape(16.dp),
+                contentPadding = 10.dp,
               ) {
-                Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                  Text(
-                    text = item.unit.symbol,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold,
-                  )
-                  Spacer(modifier = Modifier.height(2.dp))
-                  Text(
-                    text = item.valueText,
-                    fontFamily = JetBrainsMonoFontFamily,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                  )
-                }
+                Text(
+                  text = item.unit.symbol,
+                  style = MaterialTheme.typography.labelMedium,
+                  color = MaterialTheme.colorScheme.primary,
+                  fontWeight = FontWeight.Bold,
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                  text = item.valueText,
+                  fontFamily = OutfitFontFamily,
+                  style = MaterialTheme.typography.titleMedium,
+                  fontWeight = FontWeight.SemiBold,
+                )
               }
             }
           }
         } else {
-          // Transfer Time Calculator View
+          // Friendly Download Time Estimator
           val sizeFocused = state.activeTransferField == TransferField.SIZE
           val speedFocused = state.activeTransferField == TransferField.SPEED
 
-          Surface(
+          LiquidGlassCard(
+            isHighlighted = sizeFocused,
             onClick = { onSelectTransferField(TransferField.SIZE) },
-            shape = RoundedCornerShape(18.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border =
-              BorderStroke(
-                width = if (sizeFocused) 1.5.dp else 1.dp,
-                color =
-                  if (sizeFocused) MaterialTheme.colorScheme.primary
-                  else MaterialTheme.colorScheme.outlineVariant,
-              ),
+            shape = RoundedCornerShape(22.dp),
+            contentPadding = 14.dp,
             modifier = Modifier.fillMaxWidth().testTag("transfer_size_card"),
           ) {
             Row(
-              modifier = Modifier.fillMaxWidth().padding(14.dp),
+              modifier = Modifier.fillMaxWidth(),
               horizontalArrangement = Arrangement.SpaceBetween,
               verticalAlignment = Alignment.CenterVertically,
             ) {
               Surface(
                 onClick = { pickingDataUnitFor = "TRANSFER_SIZE" },
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(14.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant,
               ) {
                 Row(
@@ -277,41 +250,39 @@ fun DataScreen(
                     )
                   }
                   Spacer(modifier = Modifier.width(6.dp))
-                  Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = "Select size unit", modifier = Modifier.size(18.dp))
+                  Icon(
+                    Icons.Outlined.KeyboardArrowDown,
+                    contentDescription = "Choose file size unit",
+                    modifier = Modifier.size(18.dp),
+                  )
                 }
               }
 
               Text(
                 text = state.transferSizeText,
-                fontFamily = JetBrainsMonoFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 26.sp,
+                fontFamily = OutfitFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 28.sp,
                 color = MaterialTheme.colorScheme.onSurface,
               )
             }
           }
 
-          Surface(
+          LiquidGlassCard(
+            isHighlighted = speedFocused,
             onClick = { onSelectTransferField(TransferField.SPEED) },
-            shape = RoundedCornerShape(18.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border =
-              BorderStroke(
-                width = if (speedFocused) 1.5.dp else 1.dp,
-                color =
-                  if (speedFocused) MaterialTheme.colorScheme.primary
-                  else MaterialTheme.colorScheme.outlineVariant,
-              ),
+            shape = RoundedCornerShape(22.dp),
+            contentPadding = 14.dp,
             modifier = Modifier.fillMaxWidth().testTag("transfer_speed_card"),
           ) {
             Row(
-              modifier = Modifier.fillMaxWidth().padding(14.dp),
+              modifier = Modifier.fillMaxWidth(),
               horizontalArrangement = Arrangement.SpaceBetween,
               verticalAlignment = Alignment.CenterVertically,
             ) {
               Surface(
                 onClick = { pickingSpeedUnit = true },
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(14.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant,
               ) {
                 Row(
@@ -320,7 +291,7 @@ fun DataScreen(
                 ) {
                   Column {
                     Text(
-                      text = "Speed",
+                      text = "Internet Speed",
                       style = MaterialTheme.typography.labelMedium,
                       color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -331,51 +302,52 @@ fun DataScreen(
                     )
                   }
                   Spacer(modifier = Modifier.width(6.dp))
-                  Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = "Select speed unit", modifier = Modifier.size(18.dp))
+                  Icon(
+                    Icons.Outlined.KeyboardArrowDown,
+                    contentDescription = "Choose speed unit",
+                    modifier = Modifier.size(18.dp),
+                  )
                 }
               }
 
               Text(
                 text = state.transferSpeedText,
-                fontFamily = JetBrainsMonoFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 26.sp,
+                fontFamily = OutfitFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 28.sp,
                 color = MaterialTheme.colorScheme.onSurface,
               )
             }
           }
 
-          // Result Banner
-          Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+          LiquidGlassCard(
+            isHighlighted = true,
+            shape = RoundedCornerShape(22.dp),
+            contentPadding = 16.dp,
             modifier = Modifier.fillMaxWidth(),
           ) {
-            Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-              Text(
-                text = "Estimated Transfer Duration",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-              )
+            Text(
+              text = "Estimated Download Time",
+              style = MaterialTheme.typography.labelLarge,
+              color = MaterialTheme.colorScheme.primary,
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+              text = state.transferEstimate?.formattedDuration ?: "Enter speed above 0",
+              fontFamily = OutfitFontFamily,
+              fontWeight = FontWeight.Bold,
+              fontSize = 30.sp,
+              color = MaterialTheme.colorScheme.onSurface,
+              modifier = Modifier.testTag("transfer_duration_result"),
+            )
+            state.transferEstimate?.let { est ->
               Spacer(modifier = Modifier.height(4.dp))
               Text(
-                text = state.transferEstimate?.formattedDuration ?: "Enter speed > 0",
-                fontFamily = JetBrainsMonoFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 28.sp,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.testTag("transfer_duration_result"),
+                text = "Real speed: ${est.megabytesPerSecond} (${est.megabitsPerSecond})",
+                fontFamily = OutfitFontFamily,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
               )
-              state.transferEstimate?.let { est ->
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                  text = "Throughput: ${est.megabytesPerSecond} (${est.megabitsPerSecond})",
-                  fontFamily = JetBrainsMonoFontFamily,
-                  style = MaterialTheme.typography.bodyMedium,
-                  color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
-                )
-              }
             }
           }
         }
@@ -400,7 +372,7 @@ fun DataScreen(
         else -> state.transferSizeUnit
       }
     DataUnitPickerSheet(
-      title = "Select Data Unit",
+      title = "Choose Data Unit",
       selectedUnit = current,
       onSelect = { unit ->
         when (target) {
@@ -427,7 +399,8 @@ fun DataScreen(
 }
 
 @Composable
-private fun DataUnitCard(
+private fun DataUnitGlassCard(
+  headerLabel: String,
   unit: DataUnit,
   amountText: String,
   isPrimaryInput: Boolean,
@@ -435,32 +408,33 @@ private fun DataUnitCard(
   pickerTag: String,
   valueTag: String,
 ) {
-  Surface(
-    shape = RoundedCornerShape(20.dp),
-    color = MaterialTheme.colorScheme.surface,
-    border =
-      BorderStroke(
-        width = if (isPrimaryInput) 1.5.dp else 1.dp,
-        color =
-          if (isPrimaryInput) MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
-          else MaterialTheme.colorScheme.outlineVariant,
-      ),
-    tonalElevation = if (isPrimaryInput) 2.dp else 1.dp,
+  LiquidGlassCard(
+    isHighlighted = isPrimaryInput,
+    shape = RoundedCornerShape(24.dp),
+    contentPadding = 16.dp,
     modifier = Modifier.fillMaxWidth(),
   ) {
+    Text(
+      text = headerLabel,
+      style = MaterialTheme.typography.labelMedium,
+      color =
+        if (isPrimaryInput) MaterialTheme.colorScheme.primary
+        else MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Spacer(modifier = Modifier.height(6.dp))
     Row(
-      modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+      modifier = Modifier.fillMaxWidth(),
       horizontalArrangement = Arrangement.SpaceBetween,
       verticalAlignment = Alignment.CenterVertically,
     ) {
       Surface(
         onClick = onPickUnit,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceVariant,
         modifier = Modifier.testTag(pickerTag),
       ) {
         Row(
-          modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+          modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
           verticalAlignment = Alignment.CenterVertically,
         ) {
           Column {
@@ -480,19 +454,19 @@ private fun DataUnitCard(
           Spacer(modifier = Modifier.width(6.dp))
           Icon(
             imageVector = Icons.Outlined.KeyboardArrowDown,
-            contentDescription = "Select data unit",
+            contentDescription = "Choose data unit",
             modifier = Modifier.size(18.dp),
           )
         }
       }
 
-      Spacer(modifier = Modifier.width(12.dp))
+      Spacer(modifier = Modifier.width(10.dp))
 
       Text(
         text = amountText,
-        fontFamily = JetBrainsMonoFontFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = if (amountText.length > 10) 20.sp else 26.sp,
+        fontFamily = OutfitFontFamily,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = if (amountText.length > 10) 22.sp else 28.sp,
         color =
           if (isPrimaryInput) MaterialTheme.colorScheme.onSurface
           else MaterialTheme.colorScheme.primary,

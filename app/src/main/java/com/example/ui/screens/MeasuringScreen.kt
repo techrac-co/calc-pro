@@ -49,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -59,8 +60,10 @@ import com.example.domain.units.MeasuringCategory
 import com.example.domain.units.MeasuringConverter
 import com.example.domain.units.MeasuringUnit
 import com.example.ui.components.ConverterNumericKeypad
+import com.example.ui.components.GlassSegmentPill
+import com.example.ui.components.LiquidGlassCard
 import com.example.ui.components.MeasuringUnitPickerSheet
-import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.ui.theme.OutfitFontFamily
 import com.example.ui.viewmodel.MeasuringUiState
 
 @Composable
@@ -88,8 +91,10 @@ fun MeasuringScreen(
   val categoryUnits =
     remember(state.category) { MeasuringConverter.unitsByCategory.getValue(state.category) }
 
-  BoxWithConstraints(modifier = modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 6.dp)) {
-    val compactHeight = maxHeight < 580.dp
+  BoxWithConstraints(
+    modifier = modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 4.dp)
+  ) {
+    val compactHeight = maxHeight < 560.dp
     val keyHeight = if (compactHeight) 46.dp else 52.dp
 
     Column(
@@ -100,7 +105,7 @@ fun MeasuringScreen(
         modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(10.dp),
       ) {
-        // Category Chips + Save Button
+        // Scrollable Friendly Category Pills + Save Button
         Row(
           modifier = Modifier.fillMaxWidth(),
           verticalAlignment = Alignment.CenterVertically,
@@ -110,40 +115,13 @@ fun MeasuringScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
           ) {
             MeasuringCategory.entries.forEach { category ->
-              val selected = state.category == category
-              Surface(
+              GlassSegmentPill(
+                label = category.title,
+                selected = state.category == category,
                 onClick = { onSelectCategory(category) },
-                shape = RoundedCornerShape(12.dp),
-                color =
-                  if (selected) MaterialTheme.colorScheme.primaryContainer
-                  else MaterialTheme.colorScheme.surfaceVariant,
-                border =
-                  if (selected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
-                  else null,
-                modifier = Modifier.testTag("measure_cat_${category.name.lowercase()}"),
-              ) {
-                Row(
-                  modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                  verticalAlignment = Alignment.CenterVertically,
-                ) {
-                  Icon(
-                    imageVector = categoryIcon(category),
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                    tint =
-                      if (selected) MaterialTheme.colorScheme.onPrimaryContainer
-                      else MaterialTheme.colorScheme.onSurfaceVariant,
-                  )
-                  Spacer(modifier = Modifier.width(6.dp))
-                  Text(
-                    text = category.title,
-                    style = MaterialTheme.typography.labelLarge,
-                    color =
-                      if (selected) MaterialTheme.colorScheme.onPrimaryContainer
-                      else MaterialTheme.colorScheme.onSurfaceVariant,
-                  )
-                }
-              }
+                icon = categoryIcon(category),
+                testTag = "measure_cat_${category.name.lowercase()}",
+              )
             }
           }
 
@@ -153,16 +131,17 @@ fun MeasuringScreen(
           ) {
             Icon(
               imageVector = Icons.Outlined.BookmarkAdd,
-              contentDescription = "Save measurement to history",
+              contentDescription = "Save measurement",
               tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
           }
         }
 
-        // Stacked From / To Measuring Unit Cards
+        // Stacked From / To Glass Cards
         Box(modifier = Modifier.fillMaxWidth()) {
           Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            MeasuringUnitCard(
+            MeasuringUnitGlassCard(
+              headerLabel = "Convert from",
               unit = state.fromUnit,
               amountText = state.inputText,
               isPrimaryInput = true,
@@ -170,7 +149,8 @@ fun MeasuringScreen(
               pickerTag = "measure_from_picker",
               valueTag = "measure_input_value",
             )
-            MeasuringUnitCard(
+            MeasuringUnitGlassCard(
+              headerLabel = "Equals",
               unit = state.toUnit,
               amountText = state.convertedText,
               isPrimaryInput = false,
@@ -187,8 +167,9 @@ fun MeasuringScreen(
             },
             shape = CircleShape,
             color = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-            shadowElevation = 4.dp,
+            contentColor = Color.White,
+            shadowElevation = 8.dp,
+            border = BorderStroke(2.dp, Color.White.copy(alpha = 0.7f)),
             modifier =
               Modifier.align(Alignment.Center)
                 .size(44.dp)
@@ -205,33 +186,36 @@ fun MeasuringScreen(
           }
         }
 
-        // All Equivalents Strip
+        Text(
+          text = "Other ${state.category.title.lowercase()} units (tap to switch)",
+          style = MaterialTheme.typography.labelMedium,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          modifier = Modifier.padding(horizontal = 4.dp),
+        )
+
         Row(
           modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
           horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
           state.equivalents.forEach { item ->
-            Surface(
+            LiquidGlassCard(
               onClick = { onSelectUnits(state.fromUnit, item.unit) },
-              shape = RoundedCornerShape(12.dp),
-              color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.75f),
-              border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+              shape = RoundedCornerShape(16.dp),
+              contentPadding = 10.dp,
             ) {
-              Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                Text(
-                  text = item.unit.symbol,
-                  style = MaterialTheme.typography.labelMedium,
-                  color = MaterialTheme.colorScheme.primary,
-                  fontWeight = FontWeight.Bold,
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                  text = item.valueText,
-                  fontFamily = JetBrainsMonoFontFamily,
-                  style = MaterialTheme.typography.titleMedium,
-                  fontWeight = FontWeight.SemiBold,
-                )
-              }
+              Text(
+                text = item.unit.symbol,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Bold,
+              )
+              Spacer(modifier = Modifier.height(2.dp))
+              Text(
+                text = item.valueText,
+                fontFamily = OutfitFontFamily,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+              )
             }
           }
         }
@@ -252,7 +236,7 @@ fun MeasuringScreen(
 
   pickingFrom?.let { isFrom ->
     MeasuringUnitPickerSheet(
-      title = "Select ${state.category.title} Unit",
+      title = "Choose ${state.category.title} Unit",
       units = categoryUnits,
       selectedUnit = if (isFrom) state.fromUnit else state.toUnit,
       onSelect = { unit ->
@@ -266,7 +250,8 @@ fun MeasuringScreen(
 }
 
 @Composable
-private fun MeasuringUnitCard(
+private fun MeasuringUnitGlassCard(
+  headerLabel: String,
   unit: MeasuringUnit,
   amountText: String,
   isPrimaryInput: Boolean,
@@ -274,32 +259,33 @@ private fun MeasuringUnitCard(
   pickerTag: String,
   valueTag: String,
 ) {
-  Surface(
-    shape = RoundedCornerShape(20.dp),
-    color = MaterialTheme.colorScheme.surface,
-    border =
-      BorderStroke(
-        width = if (isPrimaryInput) 1.5.dp else 1.dp,
-        color =
-          if (isPrimaryInput) MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
-          else MaterialTheme.colorScheme.outlineVariant,
-      ),
-    tonalElevation = if (isPrimaryInput) 2.dp else 1.dp,
+  LiquidGlassCard(
+    isHighlighted = isPrimaryInput,
+    shape = RoundedCornerShape(24.dp),
+    contentPadding = 16.dp,
     modifier = Modifier.fillMaxWidth(),
   ) {
+    Text(
+      text = headerLabel,
+      style = MaterialTheme.typography.labelMedium,
+      color =
+        if (isPrimaryInput) MaterialTheme.colorScheme.primary
+        else MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Spacer(modifier = Modifier.height(6.dp))
     Row(
-      modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+      modifier = Modifier.fillMaxWidth(),
       horizontalArrangement = Arrangement.SpaceBetween,
       verticalAlignment = Alignment.CenterVertically,
     ) {
       Surface(
         onClick = onPickUnit,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceVariant,
         modifier = Modifier.testTag(pickerTag),
       ) {
         Row(
-          modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+          modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
           verticalAlignment = Alignment.CenterVertically,
         ) {
           Column {
@@ -319,19 +305,19 @@ private fun MeasuringUnitCard(
           Spacer(modifier = Modifier.width(6.dp))
           Icon(
             imageVector = Icons.Outlined.KeyboardArrowDown,
-            contentDescription = "Select unit",
+            contentDescription = "Choose unit",
             modifier = Modifier.size(18.dp),
           )
         }
       }
 
-      Spacer(modifier = Modifier.width(12.dp))
+      Spacer(modifier = Modifier.width(10.dp))
 
       Text(
         text = amountText,
-        fontFamily = JetBrainsMonoFontFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = if (amountText.length > 10) 20.sp else 26.sp,
+        fontFamily = OutfitFontFamily,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = if (amountText.length > 10) 22.sp else 28.sp,
         color =
           if (isPrimaryInput) MaterialTheme.colorScheme.onSurface
           else MaterialTheme.colorScheme.primary,

@@ -35,15 +35,15 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 enum class CalcDestination(val label: String) {
-  SCIENTIFIC("Scientific"),
+  SCIENTIFIC("Calculator"),
   CURRENCY("Currency"),
   DATA("Data"),
   MEASURING("Measure"),
 }
 
 enum class DataSubMode(val label: String) {
-  STORAGE("Storage Units"),
-  TRANSFER("Transfer Time"),
+  STORAGE("File Size"),
+  TRANSFER("Download Time"),
 }
 
 enum class TransferField {
@@ -132,7 +132,7 @@ class CalcViewModel(application: Application) : AndroidViewModel(application) {
   private val _currentDestination = MutableStateFlow(CalcDestination.SCIENTIFIC)
   val currentDestination: StateFlow<CalcDestination> = _currentDestination.asStateFlow()
 
-  private val _themePreference = MutableStateFlow(ThemePreference.DARK)
+  private val _themePreference = MutableStateFlow(ThemePreference.LIGHT)
   val themePreference: StateFlow<ThemePreference> = _themePreference.asStateFlow()
 
   private val _scientificState = MutableStateFlow(ScientificUiState())

@@ -21,7 +21,7 @@ enum class ThemePreference {
 }
 
 data class UserPreferences(
-  val themePreference: ThemePreference = ThemePreference.DARK,
+  val themePreference: ThemePreference = ThemePreference.LIGHT,
   val angleUnit: AngleUnit = AngleUnit.DEG,
   val fromCurrency: String = "USD",
   val toCurrency: String = "EUR",

@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -16,13 +17,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Calculate
@@ -43,8 +43,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
@@ -62,7 +60,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -72,11 +72,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.data.local.ThemePreference
 import com.example.ui.components.HistoryBottomSheet
+import com.example.ui.components.LiquidGlassFloatingNavBar
 import com.example.ui.screens.CurrencyScreen
 import com.example.ui.screens.DataScreen
 import com.example.ui.screens.MeasuringScreen
 import com.example.ui.screens.ScientificScreen
 import com.example.ui.theme.CalcProTheme
+import com.example.ui.theme.LocalCalcColors
 import com.example.ui.viewmodel.CalcDestination
 import com.example.ui.viewmodel.CalcViewModel
 import kotlinx.coroutines.launch
@@ -116,25 +118,41 @@ fun CalcProApp(viewModel: CalcViewModel = viewModel()) {
   }
 
   CalcProTheme(darkTheme = isDark) {
-    val bgBrush =
-      Brush.verticalGradient(
-        colors =
-          listOf(
-            MaterialTheme.colorScheme.background,
-            MaterialTheme.colorScheme.surfaceContainerLow,
-          )
-      )
+    val calcColors = LocalCalcColors.current
+    val bgBrush = Brush.verticalGradient(colors = listOf(calcColors.bgTop, calcColors.bgBottom))
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize().background(bgBrush)) {
+      // Subtle ambient Liquid Glass glow orbs behind content
+      Canvas(modifier = Modifier.fillMaxSize()) {
+        drawCircle(
+          brush =
+            Brush.radialGradient(
+              colors = listOf(calcColors.ambientGlowOne, Color.Transparent),
+              center = Offset(size.width * 0.85f, size.height * 0.14f),
+              radius = size.maxDimension * 0.45f,
+            ),
+          radius = size.maxDimension * 0.45f,
+          center = Offset(size.width * 0.85f, size.height * 0.14f),
+        )
+        drawCircle(
+          brush =
+            Brush.radialGradient(
+              colors = listOf(calcColors.ambientGlowTwo, Color.Transparent),
+              center = Offset(size.width * 0.12f, size.height * 0.72f),
+              radius = size.maxDimension * 0.42f,
+            ),
+          radius = size.maxDimension * 0.42f,
+          center = Offset(size.width * 0.12f, size.height * 0.72f),
+        )
+      }
+
       val useNavRail = maxWidth >= 600.dp
 
       Row(modifier = Modifier.fillMaxSize()) {
         if (useNavRail) {
           NavigationRail(
-            containerColor = MaterialTheme.colorScheme.surface,
-            modifier =
-              Modifier.fillMaxHeight()
-                .windowInsetsPadding(WindowInsets.safeDrawing),
+            containerColor = calcColors.glassSurface,
+            modifier = Modifier.fillMaxHeight().windowInsetsPadding(WindowInsets.safeDrawing),
           ) {
             Spacer(modifier = Modifier.weight(1f))
             CalcDestination.entries.forEach { dest ->
@@ -157,30 +175,28 @@ fun CalcProApp(viewModel: CalcViewModel = viewModel()) {
         }
 
         Scaffold(
-          containerColor = androidx.compose.ui.graphics.Color.Transparent,
+          containerColor = Color.Transparent,
           contentWindowInsets = WindowInsets.safeDrawing,
           snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
           topBar = {
             TopAppBar(
-              colors =
-                TopAppBarDefaults.topAppBarColors(
-                  containerColor = androidx.compose.ui.graphics.Color.Transparent,
-                ),
+              colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
               title = {
                 Row(
                   verticalAlignment = Alignment.CenterVertically,
                   horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                   Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.size(34.dp),
+                    shadowElevation = 2.dp,
+                    modifier = Modifier.size(36.dp),
                   ) {
                     Box(contentAlignment = Alignment.Center) {
                       Icon(
                         imageVector = destinationIcon(destination, true),
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(20.dp),
                       )
                     }
@@ -200,67 +216,64 @@ fun CalcProApp(viewModel: CalcViewModel = viewModel()) {
                 }
               },
               actions = {
-                IconButton(
-                  onClick = { showHistorySheet = true },
-                  modifier = Modifier.testTag("history_button"),
+                Surface(
+                  shape = CircleShape,
+                  color = calcColors.glassSurface.copy(alpha = 0.8f),
+                  shadowElevation = 2.dp,
+                  modifier = Modifier.padding(end = 6.dp),
                 ) {
-                  BadgedBox(
-                    badge = {
-                      if (history.isNotEmpty()) {
-                        Badge(
-                          containerColor = MaterialTheme.colorScheme.primary,
-                          contentColor = MaterialTheme.colorScheme.onPrimary,
-                        ) {
-                          Text(text = if (history.size > 99) "99+" else history.size.toString())
+                  Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                      onClick = { showHistorySheet = true },
+                      modifier = Modifier.testTag("history_button"),
+                    ) {
+                      BadgedBox(
+                        badge = {
+                          if (history.isNotEmpty()) {
+                            Badge(
+                              containerColor = MaterialTheme.colorScheme.primary,
+                              contentColor = Color.White,
+                            ) {
+                              Text(
+                                text = if (history.size > 99) "99+" else history.size.toString()
+                              )
+                            }
+                          }
                         }
+                      ) {
+                        Icon(
+                          imageVector = Icons.Outlined.History,
+                          contentDescription = "Calculation history",
+                        )
                       }
                     }
-                  ) {
-                    Icon(
-                      imageVector = Icons.Outlined.History,
-                      contentDescription = "Open calculation history",
-                    )
+                    IconButton(
+                      onClick = viewModel::cycleTheme,
+                      modifier = Modifier.testTag("theme_toggle_button"),
+                    ) {
+                      Icon(
+                        imageVector =
+                          when (themePref) {
+                            ThemePreference.DARK -> Icons.Outlined.DarkMode
+                            ThemePreference.LIGHT -> Icons.Outlined.LightMode
+                            ThemePreference.SYSTEM -> Icons.Outlined.BrightnessAuto
+                          },
+                        contentDescription = "Switch appearance",
+                      )
+                    }
                   }
-                }
-                IconButton(
-                  onClick = viewModel::cycleTheme,
-                  modifier = Modifier.testTag("theme_toggle_button"),
-                ) {
-                  Icon(
-                    imageVector =
-                      when (themePref) {
-                        ThemePreference.DARK -> Icons.Outlined.DarkMode
-                        ThemePreference.LIGHT -> Icons.Outlined.LightMode
-                        ThemePreference.SYSTEM -> Icons.Outlined.BrightnessAuto
-                      },
-                    contentDescription = "Switch theme mode",
-                  )
                 }
               },
             )
           },
           bottomBar = {
             if (!useNavRail) {
-              NavigationBar(
-                containerColor = MaterialTheme.colorScheme.surface,
-                windowInsets = WindowInsets.navigationBars,
-              ) {
-                CalcDestination.entries.forEach { dest ->
-                  val selected = destination == dest
-                  NavigationBarItem(
-                    selected = selected,
-                    onClick = { viewModel.selectDestination(dest) },
-                    icon = {
-                      Icon(
-                        imageVector = destinationIcon(dest, selected),
-                        contentDescription = dest.label,
-                      )
-                    },
-                    label = { Text(dest.label, maxLines = 1) },
-                    modifier = Modifier.testTag("nav_${dest.name.lowercase()}"),
-                  )
-                }
-              }
+              LiquidGlassFloatingNavBar(
+                destinations = CalcDestination.entries,
+                selectedDestination = destination,
+                iconProvider = ::destinationIcon,
+                onSelect = viewModel::selectDestination,
+              )
             }
           },
         ) { innerPadding ->
@@ -375,8 +388,8 @@ private fun destinationIcon(dest: CalcDestination, selected: Boolean): ImageVect
 
 private fun destinationSubtitle(dest: CalcDestination): String =
   when (dest) {
-    CalcDestination.SCIENTIFIC -> "Scientific Engine"
-    CalcDestination.CURRENCY -> "Live FX Converter"
-    CalcDestination.DATA -> "Storage & Transfer"
-    CalcDestination.MEASURING -> "Unit Metrology"
+    CalcDestination.SCIENTIFIC -> "Basic & scientific math"
+    CalcDestination.CURRENCY -> "Live world exchange rates"
+    CalcDestination.DATA -> "File sizes & download time"
+    CalcDestination.MEASURING -> "Length, weight, temp & more"
   }

@@ -3,6 +3,7 @@ package com.example.ui.components
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -29,6 +30,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -41,13 +44,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalCalcColors
-import com.example.ui.theme.SpaceGroteskFontFamily
+import com.example.ui.theme.OutfitFontFamily
+import com.example.ui.theme.PlusJakartaSansFontFamily
 
 enum class KeyStyle {
   DIGIT,
   OPERATOR,
+  UTILITY,
   FUNCTION,
   PRIMARY_ACTION,
   DANGER,
@@ -62,18 +66,18 @@ fun CalcKeyButton(
   testTag: String? = null,
   icon: ImageVector? = null,
   contentDescription: String? = null,
-  fontSize: TextUnit = 21.sp,
-  shape: Shape = RoundedCornerShape(16.dp),
-  useMonoFont: Boolean = true,
+  fontSize: TextUnit = 24.sp,
+  shape: Shape = RoundedCornerShape(50),
+  useDisplayFont: Boolean = true,
 ) {
   val haptic = LocalHapticFeedback.current
   val interactionSource = remember { MutableInteractionSource() }
   val isPressed by interactionSource.collectIsPressedAsState()
   val scale by
     animateFloatAsState(
-      targetValue = if (isPressed) 0.94f else 1f,
-      animationSpec = spring(dampingRatio = 0.65f, stiffness = 700f),
-      label = "key_scale",
+      targetValue = if (isPressed) 0.91f else 1f,
+      animationSpec = spring(dampingRatio = 0.6f, stiffness = 750f),
+      label = "ios_key_scale",
     )
 
   val calcColors = LocalCalcColors.current
@@ -84,30 +88,49 @@ fun CalcKeyButton(
   when (style) {
     KeyStyle.DIGIT -> {
       containerColor = calcColors.keyDigit
-      contentColor = MaterialTheme.colorScheme.onSurface
-      borderColor = MaterialTheme.colorScheme.outlineVariant
+      contentColor = calcColors.keyDigitContent
+      borderColor =
+        if (calcColors.isDark) Color(0x22FFFFFF) else Color(0xFFFFFFFF)
     }
-    KeyStyle.OPERATOR -> {
+    KeyStyle.OPERATOR, KeyStyle.PRIMARY_ACTION -> {
       containerColor = calcColors.keyOperator
-      contentColor = MaterialTheme.colorScheme.primary
-      borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+      contentColor = calcColors.keyOperatorContent
+      borderColor = Color.White.copy(alpha = 0.28f)
+    }
+    KeyStyle.UTILITY -> {
+      containerColor = calcColors.keyUtility
+      contentColor = calcColors.keyUtilityContent
+      borderColor =
+        if (calcColors.isDark) Color(0x22FFFFFF) else Color(0x88FFFFFF)
     }
     KeyStyle.FUNCTION -> {
       containerColor = calcColors.keyFunction
-      contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-      borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
-    }
-    KeyStyle.PRIMARY_ACTION -> {
-      containerColor = MaterialTheme.colorScheme.primary
-      contentColor = MaterialTheme.colorScheme.onPrimary
-      borderColor = MaterialTheme.colorScheme.primary
+      contentColor = calcColors.keyFunctionContent
+      borderColor =
+        if (calcColors.isDark) Color(0x1EFFFFFF) else Color(0xFFD5DFEE)
     }
     KeyStyle.DANGER -> {
-      containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f)
+      containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.85f)
       contentColor = MaterialTheme.colorScheme.error
-      borderColor = MaterialTheme.colorScheme.error.copy(alpha = 0.25f)
+      borderColor = MaterialTheme.colorScheme.error.copy(alpha = 0.22f)
     }
   }
+
+  val sheenBrush =
+    Brush.verticalGradient(
+      colors =
+        listOf(
+          Color.White.copy(alpha = if (calcColors.isDark) 0.10f else 0.45f),
+          Color.Transparent,
+        )
+    )
+
+  val keyShadow =
+    if (style == KeyStyle.OPERATOR || style == KeyStyle.PRIMARY_ACTION) {
+      calcColors.keyOperator.copy(alpha = if (calcColors.isDark) 0.35f else 0.28f)
+    } else {
+      Color.Black.copy(alpha = if (calcColors.isDark) 0.25f else 0.08f)
+    }
 
   Surface(
     onClick = {
@@ -118,6 +141,12 @@ fun CalcKeyButton(
       modifier
         .minimumInteractiveComponentSize()
         .scale(scale)
+        .shadow(
+          elevation = if (style == KeyStyle.FUNCTION) 2.dp else 5.dp,
+          shape = shape,
+          ambientColor = keyShadow,
+          spotColor = keyShadow,
+        )
         .then(if (testTag != null) Modifier.testTag(testTag) else Modifier),
     shape = shape,
     color = containerColor,
@@ -126,7 +155,10 @@ fun CalcKeyButton(
     interactionSource = interactionSource,
   ) {
     Box(
-      modifier = Modifier.fillMaxSize().padding(PaddingValues(horizontal = 4.dp, vertical = 2.dp)),
+      modifier =
+        Modifier.fillMaxSize()
+          .background(sheenBrush)
+          .padding(PaddingValues(horizontal = 4.dp, vertical = 2.dp)),
       contentAlignment = Alignment.Center,
     ) {
       if (icon != null) {
@@ -138,12 +170,12 @@ fun CalcKeyButton(
       } else {
         Text(
           text = label,
-          fontFamily = if (useMonoFont) JetBrainsMonoFontFamily else SpaceGroteskFontFamily,
+          fontFamily = if (useDisplayFont) OutfitFontFamily else PlusJakartaSansFontFamily,
           fontWeight =
-            if (style == KeyStyle.PRIMARY_ACTION || style == KeyStyle.OPERATOR) {
-              FontWeight.Bold
-            } else {
-              FontWeight.Medium
+            when (style) {
+              KeyStyle.OPERATOR, KeyStyle.PRIMARY_ACTION -> FontWeight.SemiBold
+              KeyStyle.UTILITY -> FontWeight.SemiBold
+              else -> FontWeight.Medium
             },
           fontSize = fontSize,
           maxLines = 1,
@@ -164,111 +196,109 @@ fun ConverterNumericKeypad(
   onToggleSign: () -> Unit = {},
   keyHeight: Dp = 54.dp,
 ) {
-  Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+  Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
     val rows =
       listOf(
         listOf("7", "8", "9", "AC"),
         listOf("4", "5", "6", "BS"),
         listOf("1", "2", "3", if (showSignToggle) "±" else "00"),
-        listOf("0", ".", if (showSignToggle) "00" else "", ""),
       )
 
-    rows.forEachIndexed { rowIndex, row ->
-      if (rowIndex < 3) {
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-          row.forEach { key ->
-            when (key) {
-              "AC" ->
-                CalcKeyButton(
-                  label = "AC",
-                  onClick = onClear,
-                  style = KeyStyle.DANGER,
-                  testTag = "converter_clear_button",
-                  fontSize = 17.sp,
-                  useMonoFont = false,
-                  modifier = Modifier.weight(1f).height(keyHeight),
-                )
-              "BS" ->
-                CalcKeyButton(
-                  label = "⌫",
-                  onClick = onBackspace,
-                  style = KeyStyle.FUNCTION,
-                  testTag = "converter_backspace_button",
-                  icon = Icons.AutoMirrored.Outlined.Backspace,
-                  contentDescription = "Backspace",
-                  modifier = Modifier.weight(1f).height(keyHeight),
-                )
-              "±" ->
-                CalcKeyButton(
-                  label = "±",
-                  onClick = onToggleSign,
-                  style = KeyStyle.OPERATOR,
-                  testTag = "converter_sign_button",
-                  modifier = Modifier.weight(1f).height(keyHeight),
-                )
-              "00" ->
-                CalcKeyButton(
-                  label = "00",
-                  onClick = { onDigit("00") },
-                  style = KeyStyle.FUNCTION,
-                  testTag = "converter_key_00",
-                  fontSize = 18.sp,
-                  modifier = Modifier.weight(1f).height(keyHeight),
-                )
-              else ->
-                CalcKeyButton(
-                  label = key,
-                  onClick = { onDigit(key) },
-                  style = KeyStyle.DIGIT,
-                  testTag = "converter_key_$key",
-                  modifier = Modifier.weight(1f).height(keyHeight),
-                )
-            }
+    rows.forEach { row ->
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+      ) {
+        row.forEach { key ->
+          when (key) {
+            "AC" ->
+              CalcKeyButton(
+                label = "Clear",
+                onClick = onClear,
+                style = KeyStyle.UTILITY,
+                testTag = "converter_clear_button",
+                fontSize = 15.sp,
+                useDisplayFont = false,
+                modifier = Modifier.weight(1f).height(keyHeight),
+              )
+            "BS" ->
+              CalcKeyButton(
+                label = "⌫",
+                onClick = onBackspace,
+                style = KeyStyle.UTILITY,
+                testTag = "converter_backspace_button",
+                icon = Icons.AutoMirrored.Outlined.Backspace,
+                contentDescription = "Backspace",
+                modifier = Modifier.weight(1f).height(keyHeight),
+              )
+            "±" ->
+              CalcKeyButton(
+                label = "+/−",
+                onClick = onToggleSign,
+                style = KeyStyle.OPERATOR,
+                testTag = "converter_sign_button",
+                fontSize = 19.sp,
+                modifier = Modifier.weight(1f).height(keyHeight),
+              )
+            "00" ->
+              CalcKeyButton(
+                label = "00",
+                onClick = { onDigit("00") },
+                style = KeyStyle.FUNCTION,
+                testTag = "converter_key_00",
+                fontSize = 20.sp,
+                modifier = Modifier.weight(1f).height(keyHeight),
+              )
+            else ->
+              CalcKeyButton(
+                label = key,
+                onClick = { onDigit(key) },
+                style = KeyStyle.DIGIT,
+                testTag = "converter_key_$key",
+                modifier = Modifier.weight(1f).height(keyHeight),
+              )
           }
         }
+      }
+    }
+
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+      CalcKeyButton(
+        label = "0",
+        onClick = { onDigit("0") },
+        style = KeyStyle.DIGIT,
+        testTag = "converter_key_0",
+        modifier = Modifier.weight(2f).height(keyHeight),
+      )
+      CalcKeyButton(
+        label = ".",
+        onClick = { onDigit(".") },
+        style = KeyStyle.DIGIT,
+        testTag = "converter_key_dot",
+        modifier = Modifier.weight(1f).height(keyHeight),
+      )
+      if (showSignToggle) {
+        CalcKeyButton(
+          label = "00",
+          onClick = { onDigit("00") },
+          style = KeyStyle.FUNCTION,
+          testTag = "converter_key_00_bottom",
+          fontSize = 20.sp,
+          modifier = Modifier.weight(1f).height(keyHeight),
+        )
       } else {
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-          CalcKeyButton(
-            label = "0",
-            onClick = { onDigit("0") },
-            style = KeyStyle.DIGIT,
-            testTag = "converter_key_0",
-            modifier = Modifier.weight(2f).height(keyHeight),
-          )
-          CalcKeyButton(
-            label = ".",
-            onClick = { onDigit(".") },
-            style = KeyStyle.DIGIT,
-            testTag = "converter_key_dot",
-            modifier = Modifier.weight(1f).height(keyHeight),
-          )
-          if (showSignToggle) {
-            CalcKeyButton(
-              label = "00",
-              onClick = { onDigit("00") },
-              style = KeyStyle.FUNCTION,
-              testTag = "converter_key_00_bottom",
-              fontSize = 18.sp,
-              modifier = Modifier.weight(1f).height(keyHeight),
-            )
-          } else {
-            CalcKeyButton(
-              label = "C",
-              onClick = onClear,
-              style = KeyStyle.OPERATOR,
-              testTag = "converter_key_clear_bottom",
-              fontSize = 18.sp,
-              useMonoFont = false,
-              modifier = Modifier.weight(1f).height(keyHeight),
-            )
-          }
-        }
+        CalcKeyButton(
+          label = "Reset",
+          onClick = onClear,
+          style = KeyStyle.OPERATOR,
+          testTag = "converter_key_clear_bottom",
+          fontSize = 15.sp,
+          useDisplayFont = false,
+          modifier = Modifier.weight(1f).height(keyHeight),
+        )
       }
     }
   }

@@ -8,8 +8,8 @@ import kotlin.math.abs
 
 enum class MeasuringCategory(val title: String) {
   LENGTH("Length"),
-  MASS("Mass"),
-  TEMPERATURE("Temp"),
+  MASS("Weight"),
+  TEMPERATURE("Temperature"),
   VOLUME("Volume"),
   AREA("Area"),
   SPEED("Speed"),

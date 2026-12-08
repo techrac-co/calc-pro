@@ -51,7 +51,7 @@ import com.example.domain.units.CurrencyInfo
 import com.example.domain.units.DataUnit
 import com.example.domain.units.MeasuringUnit
 import com.example.domain.units.SpeedRateUnit
-import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.ui.theme.OutfitFontFamily
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -175,7 +175,7 @@ fun HistoryBottomSheet(
                   Spacer(modifier = Modifier.height(6.dp))
                   Text(
                     text = item.expression,
-                    fontFamily = JetBrainsMonoFontFamily,
+                    fontFamily = OutfitFontFamily,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier =
@@ -188,7 +188,7 @@ fun HistoryBottomSheet(
                   Spacer(modifier = Modifier.height(2.dp))
                   Text(
                     text = "= ${item.result}",
-                    fontFamily = JetBrainsMonoFontFamily,
+                    fontFamily = OutfitFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.primary,
@@ -296,7 +296,7 @@ fun CurrencyPickerSheet(
               }
               Text(
                 text = currency.symbol,
-                fontFamily = JetBrainsMonoFontFamily,
+                fontFamily = OutfitFontFamily,
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.primary,
               )
@@ -352,7 +352,7 @@ fun DataUnitPickerSheet(
               }
               Text(
                 text = unit.symbol,
-                fontFamily = JetBrainsMonoFontFamily,
+                fontFamily = OutfitFontFamily,
                 fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.primary,
@@ -401,7 +401,7 @@ fun SpeedUnitPickerSheet(
               Text(text = unit.label, style = MaterialTheme.typography.titleMedium)
               Text(
                 text = unit.symbol,
-                fontFamily = JetBrainsMonoFontFamily,
+                fontFamily = OutfitFontFamily,
                 fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.primary,
@@ -452,7 +452,7 @@ fun MeasuringUnitPickerSheet(
               Text(text = unit.name, style = MaterialTheme.typography.titleMedium)
               Text(
                 text = unit.symbol,
-                fontFamily = JetBrainsMonoFontFamily,
+                fontFamily = OutfitFontFamily,
                 fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.primary,

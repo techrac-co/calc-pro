@@ -42,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
@@ -52,7 +53,9 @@ import androidx.compose.ui.unit.sp
 import com.example.domain.units.CurrencyCatalog
 import com.example.ui.components.ConverterNumericKeypad
 import com.example.ui.components.CurrencyPickerSheet
-import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.ui.components.LiquidGlassCard
+import com.example.ui.theme.LocalCalcColors
+import com.example.ui.theme.OutfitFontFamily
 import com.example.ui.viewmodel.CurrencyUiState
 
 @Composable
@@ -77,12 +80,15 @@ fun CurrencyScreen(
       label = "swap_rotation",
     )
   val clipboardManager = LocalClipboardManager.current
+  val calcColors = LocalCalcColors.current
 
   val fromInfo = remember(state.fromCode) { CurrencyCatalog.findByCode(state.fromCode) }
   val toInfo = remember(state.toCode) { CurrencyCatalog.findByCode(state.toCode) }
 
-  BoxWithConstraints(modifier = modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 6.dp)) {
-    val compactHeight = maxHeight < 580.dp
+  BoxWithConstraints(
+    modifier = modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 4.dp)
+  ) {
+    val compactHeight = maxHeight < 560.dp
     val keyHeight = if (compactHeight) 46.dp else 52.dp
 
     Column(
@@ -93,27 +99,27 @@ fun CurrencyScreen(
         modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(10.dp),
       ) {
-        // Rate Freshness & Action Bar
+        // Friendly Live Status Pill & Refresh / Save Buttons
         Row(
           modifier = Modifier.fillMaxWidth(),
           horizontalArrangement = Arrangement.SpaceBetween,
           verticalAlignment = Alignment.CenterVertically,
         ) {
           Surface(
-            shape = RoundedCornerShape(10.dp),
+            shape = CircleShape,
             color =
-              if (state.isLiveCached) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
-              else MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.6f),
+              if (state.isLiveCached) calcColors.liveMintContainer
+              else MaterialTheme.colorScheme.secondaryContainer,
           ) {
             Text(
               text = state.statusText,
               style = MaterialTheme.typography.labelMedium,
               color =
-                if (state.isLiveCached) MaterialTheme.colorScheme.onPrimaryContainer
-                else MaterialTheme.colorScheme.onTertiaryContainer,
+                if (state.isLiveCached) MaterialTheme.colorScheme.onTertiaryContainer
+                else MaterialTheme.colorScheme.onSecondaryContainer,
               maxLines = 1,
               overflow = TextOverflow.Ellipsis,
-              modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+              modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
             )
           }
 
@@ -124,22 +130,36 @@ fun CurrencyScreen(
             ) {
               Icon(
                 imageVector = Icons.Outlined.BookmarkAdd,
-                contentDescription = "Save conversion to history",
+                contentDescription = "Save conversion",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
               )
             }
-            IconButton(
+            Surface(
               onClick = onRefresh,
               enabled = !state.isRefreshing,
-              modifier = Modifier.minimumInteractiveComponentSize().testTag("currency_refresh_button"),
+              shape = CircleShape,
+              color = MaterialTheme.colorScheme.primaryContainer,
+              modifier = Modifier.testTag("currency_refresh_button"),
             ) {
-              if (state.isRefreshing) {
-                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-              } else {
-                Icon(
-                  imageVector = Icons.Outlined.Refresh,
-                  contentDescription = "Refresh exchange rates",
-                  tint = MaterialTheme.colorScheme.primary,
+              Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+              ) {
+                if (state.isRefreshing) {
+                  CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
+                } else {
+                  Icon(
+                    imageVector = Icons.Outlined.Refresh,
+                    contentDescription = "Refresh rates",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(16.dp),
+                  )
+                }
+                Text(
+                  text = "Update",
+                  style = MaterialTheme.typography.labelMedium,
+                  color = MaterialTheme.colorScheme.primary,
                 )
               }
             }
@@ -154,30 +174,35 @@ fun CurrencyScreen(
           )
         }
 
-        // Stacked From / To Cards with Overlapping Swap FAB
+        // Stacked From / To Liquid Glass Cards with Overlapping Swap Button
         Box(modifier = Modifier.fillMaxWidth()) {
           Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             // FROM Card
-            Surface(
-              shape = RoundedCornerShape(20.dp),
-              color = MaterialTheme.colorScheme.surface,
-              border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)),
-              tonalElevation = 2.dp,
+            LiquidGlassCard(
+              isHighlighted = true,
+              shape = RoundedCornerShape(24.dp),
+              contentPadding = 16.dp,
               modifier = Modifier.fillMaxWidth(),
             ) {
+              Text(
+                text = "Convert from",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+              )
+              Spacer(modifier = Modifier.height(6.dp))
               Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
               ) {
                 Surface(
                   onClick = { pickingFrom = true },
-                  shape = RoundedCornerShape(14.dp),
+                  shape = RoundedCornerShape(16.dp),
                   color = MaterialTheme.colorScheme.surfaceVariant,
                   modifier = Modifier.testTag("currency_from_picker"),
                 ) {
                   Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically,
                   ) {
                     Text(text = fromInfo.flag, fontSize = 22.sp)
@@ -205,7 +230,7 @@ fun CurrencyScreen(
                   }
                 }
 
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(10.dp))
 
                 Column(horizontalAlignment = Alignment.End, modifier = Modifier.weight(1f)) {
                   Text(
@@ -215,9 +240,9 @@ fun CurrencyScreen(
                   )
                   Text(
                     text = state.inputText,
-                    fontFamily = JetBrainsMonoFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = if (state.inputText.length > 10) 22.sp else 28.sp,
+                    fontFamily = OutfitFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = if (state.inputText.length > 10) 24.sp else 30.sp,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -228,26 +253,42 @@ fun CurrencyScreen(
             }
 
             // TO Card
-            Surface(
-              shape = RoundedCornerShape(20.dp),
-              color = MaterialTheme.colorScheme.surface,
-              border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-              tonalElevation = 1.dp,
+            LiquidGlassCard(
+              shape = RoundedCornerShape(24.dp),
+              contentPadding = 16.dp,
               modifier = Modifier.fillMaxWidth(),
             ) {
               Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+              ) {
+                Text(
+                  text = "Equals",
+                  style = MaterialTheme.typography.labelMedium,
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                  text = state.unitRateText,
+                  fontFamily = OutfitFontFamily,
+                  style = MaterialTheme.typography.labelMedium,
+                  color = MaterialTheme.colorScheme.primary,
+                )
+              }
+              Spacer(modifier = Modifier.height(6.dp))
+              Row(
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
               ) {
                 Surface(
                   onClick = { pickingFrom = false },
-                  shape = RoundedCornerShape(14.dp),
+                  shape = RoundedCornerShape(16.dp),
                   color = MaterialTheme.colorScheme.surfaceVariant,
                   modifier = Modifier.testTag("currency_to_picker"),
                 ) {
                   Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically,
                   ) {
                     Text(text = toInfo.flag, fontSize = 22.sp)
@@ -275,7 +316,7 @@ fun CurrencyScreen(
                   }
                 }
 
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(10.dp))
 
                 Column(horizontalAlignment = Alignment.End, modifier = Modifier.weight(1f)) {
                   Row(verticalAlignment = Alignment.CenterVertically) {
@@ -302,9 +343,9 @@ fun CurrencyScreen(
                   }
                   Text(
                     text = state.convertedText,
-                    fontFamily = JetBrainsMonoFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = if (state.convertedText.length > 10) 22.sp else 28.sp,
+                    fontFamily = OutfitFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = if (state.convertedText.length > 10) 24.sp else 30.sp,
                     color = MaterialTheme.colorScheme.primary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -315,7 +356,7 @@ fun CurrencyScreen(
             }
           }
 
-          // Floating Swap Button Centered Between Cards
+          // Floating Glass Swap Pill
           Surface(
             onClick = {
               swapTurns += 1f
@@ -323,8 +364,9 @@ fun CurrencyScreen(
             },
             shape = CircleShape,
             color = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-            shadowElevation = 4.dp,
+            contentColor = Color.White,
+            shadowElevation = 8.dp,
+            border = BorderStroke(2.dp, Color.White.copy(alpha = 0.7f)),
             modifier =
               Modifier.align(Alignment.Center)
                 .size(44.dp)
@@ -341,42 +383,36 @@ fun CurrencyScreen(
           }
         }
 
-        // Unit Rate Readout
-        Text(
-          text = state.unitRateText,
-          fontFamily = JetBrainsMonoFontFamily,
-          style = MaterialTheme.typography.labelLarge,
-          color = MaterialTheme.colorScheme.secondary,
-          modifier = Modifier.padding(horizontal = 4.dp),
-        )
-
-        // Quick Multi-Currency Strip
+        // Quick Compare Popular Currencies
         if (state.quickPreviews.isNotEmpty()) {
+          Text(
+            text = "Quick compare (tap to switch)",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 4.dp),
+          )
           Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
           ) {
             state.quickPreviews.forEach { item ->
-              Surface(
+              LiquidGlassCard(
                 onClick = { onSelectPair(state.fromCode, item.code) },
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.75f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                shape = RoundedCornerShape(16.dp),
+                contentPadding = 10.dp,
               ) {
-                Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                  Text(
-                    text = "${item.flag} ${item.code}",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                  )
-                  Spacer(modifier = Modifier.height(2.dp))
-                  Text(
-                    text = "${item.symbol}${item.convertedAmount}",
-                    fontFamily = JetBrainsMonoFontFamily,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                  )
-                }
+                Text(
+                  text = "${item.flag} ${item.code}",
+                  style = MaterialTheme.typography.labelMedium,
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                  text = "${item.symbol}${item.convertedAmount}",
+                  fontFamily = OutfitFontFamily,
+                  style = MaterialTheme.typography.titleMedium,
+                  fontWeight = FontWeight.SemiBold,
+                )
               }
             }
           }
@@ -396,7 +432,7 @@ fun CurrencyScreen(
 
   pickingFrom?.let { isFrom ->
     CurrencyPickerSheet(
-      title = if (isFrom) "Select Source Currency" else "Select Target Currency",
+      title = if (isFrom) "Choose Source Currency" else "Choose Target Currency",
       selectedCode = if (isFrom) state.fromCode else state.toCode,
       onSelect = { selected ->
         if (isFrom) onSelectPair(selected.code, state.toCode)
